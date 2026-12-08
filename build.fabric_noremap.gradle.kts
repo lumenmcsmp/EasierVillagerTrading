@@ -189,7 +189,7 @@ if (stonecutter.current.project == "26.3-fabric") {
             val dir = layout.projectDirectory.dir("build/selftest-run").asFile
             dir.mkdirs()
             File(dir, "eula.txt").writeText("eula=true\n")
-            File(dir, "server.properties").writeText("online-mode=false\nserver-ip=127.0.0.1\nserver-port=25999\n")
+            File(dir, "server.properties").writeText("online-mode=false\nserver-ip=127.0.0.1\nserver-port=25854\n")
         }
     }
 }

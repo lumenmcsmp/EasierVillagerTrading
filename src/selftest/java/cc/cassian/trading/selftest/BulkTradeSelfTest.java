@@ -187,6 +187,96 @@ public final class BulkTradeSelfTest implements ModInitializer {
 
         blocksAndDrop(server);
         materialsAndCompress(server);
+        safety(server);
+    }
+
+    private static ItemStack mirror() {
+        ItemStack stack = new ItemStack(Items.COMPASS);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("lumenmirror", "magic_mirror");
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return stack;
+    }
+
+    private static ItemStack named(net.minecraft.world.item.Item item, int count) {
+        ItemStack stack = new ItemStack(item, count);
+        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("keep me"));
+        return stack;
+    }
+
+    private static int countExact(ServerPlayer player, ItemStack like) {
+        int total = 0;
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            if (ItemStack.isSameItemSameComponents(stack, like)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
+    }
+
+    private void safety(MinecraftServer server) {
+        System.out.println("== custom items, full inventory, death, shutdown ==");
+        // A Lumen item is never auto-filled as payment: the Magic Mirror is not "a compass".
+        Setup s = open(server, 0, new ItemCost(Items.COMPASS, 1), new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(mirror());
+        s.player().getInventory().add(new ItemStack(Items.COMPASS, 1));
+        BulkTrade.request(s.player(), 0, 1);
+        drain(s.player());
+        check("mirror kept, only the plain compass sold (" + countExact(s.player(), mirror()) + "/" + s.offer().getUses() + ")",
+                countExact(s.player(), mirror()) == 1 && s.offer().getUses() == 1);
+
+        // Room for only part of a result: no trade, instead of paying and losing the rest.
+        s = open(server, 0, new ItemCost(Items.EMERALD, 1), new ItemStack(Items.WHEAT, 4), 100000);
+        var inv = s.player().getInventory();
+        for (int i = 0; i < 34; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+        inv.setItem(34, new ItemStack(Items.WHEAT, 62));
+        inv.setItem(35, new ItemStack(Items.EMERALD, 64));
+        BulkTrade.request(s.player(), 0, 9);
+        drain(s.player());
+        int bought = count(s.player(), Items.WHEAT) - 62;
+        check("partial room: every paid trade delivered (" + bought + " wheat, " + s.offer().getUses() + " uses)",
+                bought == 4 * s.offer().getUses() && bought > 0);
+
+        // Dying mid job stops it.
+        s = open(server, 640, 100000);
+        BulkTrade.request(s.player(), 0, 9);
+        BulkTrade.tickJobs();
+        int uses = s.offer().getUses();
+        s.player().setHealth(0);
+        BulkTrade.tickJobs();
+        check("a dead player trades nothing more (" + uses + " -> " + s.offer().getUses() + ")",
+                s.offer().getUses() == uses && !BulkTrade.hasJob(s.player()));
+        s.player().setHealth(20);
+
+        // Renamed (custom) emeralds and blocks are never converted.
+        s = open(server, 0, new ItemCost(Items.IRON_INGOT, 4), new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(named(Items.EMERALD, 18));
+        s.player().getInventory().add(new ItemStack(Items.IRON_INGOT, 4));
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("renamed emeralds not compressed (" + countExact(s.player(), named(Items.EMERALD, 1)) + ")",
+                countExact(s.player(), named(Items.EMERALD, 1)) == 18);
+        s = open(server, 0, 100000);
+        s.player().getInventory().add(named(Items.EMERALD_BLOCK, 2));
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("renamed emerald block not un-crafted (" + countExact(s.player(), named(Items.EMERALD_BLOCK, 1)) + ")",
+                countExact(s.player(), named(Items.EMERALD_BLOCK, 1)) == 2);
+
+        // Selecting a sold out offer does not un-craft blocks for nothing.
+        s = openWith(server, 0, 2, 1);
+        s.offer().setToOutOfStock();
+        ((MerchantMenu) s.player().containerMenu).tryMoveItems(0);
+        check("sold out offer: blocks intact (" + blocks(s.player()) + ")", blocks(s.player()) == 2);
+
+        // Server stopping mid drop: what was already paid for is still thrown out.
+        s = open(server, 640, 100000);
+        int before = dropped(server, s.player(), Items.WHEAT);
+        BulkTrade.request(s.player(), 0, 1, 10, true, true);
+        BulkTrade.tickJobs();
+        BulkTrade.clearJobs();
+        int out = dropped(server, s.player(), Items.WHEAT) - before;
+        check("stopping keeps the paid results (" + out + "/" + s.offer().getUses() + ")", out == s.offer().getUses() && out > 0);
     }
 
     /** Inventory with {@code emeralds} emeralds and {@code blocks} emerald blocks, trading 1 emerald -> 1 wheat. */

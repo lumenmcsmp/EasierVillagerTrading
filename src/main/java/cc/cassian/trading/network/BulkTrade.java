@@ -97,8 +97,9 @@ public final class BulkTrade {
         return JOBS.containsKey(player);
     }
 
-    /** Drop every queued job (used on shutdown and by the self test). */
+    /** Stop every queued job (used on shutdown and by the self test); results already paid for are still handed out. */
     public static void clearJobs() {
+        JOBS.forEach(BulkTrade::flushPending);
         JOBS.clear();
     }
 
@@ -112,8 +113,8 @@ public final class BulkTrade {
             Map.Entry<ServerPlayer, Job> entry = it.next();
             ServerPlayer player = entry.getKey();
             Job job = entry.getValue();
-            // The player left, closed the screen or walked away: just stop.
-            if (player.isRemoved() || player.containerMenu != job.menu || !job.menu.stillValid(player)) {
+            // The player left, died, closed the screen or walked away (or the villager is gone): just stop.
+            if (!player.isAlive() || player.containerMenu != job.menu || !job.menu.stillValid(player)) {
                 flushPending(player, job);
                 it.remove();
                 continue;
@@ -155,13 +156,29 @@ public final class BulkTrade {
                 }
                 count = taken.getCount();
                 addPending(player, job, taken);
-            } else if (menu.quickMoveStack(player, 2).isEmpty()) {
+            } else if (!fits(player, out) || menu.quickMoveStack(player, 2).isEmpty()) {
                 return false; // no room for the result
             }
             job.boughtItems += count;
             job.tradesLeft--;
         }
         return job.tradesLeft > 0 && job.boughtItems < job.targetItems;
+    }
+
+    /**
+     * Whether the whole result fits in the inventory. Vanilla's quick move pays for a trade even when only part of the
+     * result fits, and the rest is lost.
+     */
+    private static boolean fits(ServerPlayer player, ItemStack result) {
+        int room = 0;
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            if (stack.isEmpty()) {
+                room += result.getMaxStackSize();
+            } else if (ItemStack.isSameItemSameComponents(stack, result)) {
+                room += Math.max(0, stack.getMaxStackSize() - stack.getCount());
+            }
+        }
+        return room >= result.getCount();
     }
 
     /** Collect dropped results and throw full stacks as they fill up, so 1728 trades are not 1728 item entities. */
@@ -201,7 +218,9 @@ public final class BulkTrade {
 
     /** A bulk trade that pays out emeralds ends with the loose emeralds crafted back into blocks. */
     private static void compressPayout(ServerPlayer player, Job job) {
-        if (!cc.cassian.trading.VillagerTrading.CONFIG.compressEmeraldBlocks || job.compressed || job.boughtItems <= 0) {
+        // A dead or disconnected player's inventory is already dropped or saved: leave it alone.
+        if (!cc.cassian.trading.VillagerTrading.CONFIG.compressEmeraldBlocks || job.compressed || job.boughtItems <= 0
+                || !player.isAlive()) {
             return;
         }
         job.compressed = true;

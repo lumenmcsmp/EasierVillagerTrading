@@ -177,7 +177,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
             for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
                 ItemStack in = menu.getSlot(i).getItem();
                 if (in.is(cost.getItem())) have += in.getCount();
-                else if (in.is(block)) blocks += in.getCount();
+                else if (in.is(block) && cc.cassian.trading.network.ItemGuard.isPlain(in)) blocks += in.getCount();
             }
             if (EmeraldBlocks.blocksToConvert(cost.getCount(), have, blocks, EmeraldBlocks.perOf(cost.getItem())) <= 0) {
                 return false;

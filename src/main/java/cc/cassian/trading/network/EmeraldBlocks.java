@@ -64,7 +64,7 @@ public final class EmeraldBlocks {
         for (ItemStack cost : new ItemStack[]{offer.getCostA(), offer.getCostB()}) {
             if (!cost.isEmpty() && blockOf(cost.getItem()) != null && decompressAllowed(cost.getItem())) required.merge(cost.getItem(), cost.getCount(), Integer::sum);
         }
-        if (required.isEmpty()) return false;
+        if (required.isEmpty() || offer.isOutOfStock()) return false;
 
         ItemStack[] snapshot = new ItemStack[36];
         for (int i = 0; i < 36; i++) snapshot[i] = inv.getItem(i).copy();
@@ -76,7 +76,7 @@ public final class EmeraldBlocks {
             for (int i = 0; i < 36; i++) {
                 ItemStack s = inv.getItem(i);
                 if (s.is(base)) have += s.getCount();
-                else if (s.is(block)) blocks += s.getCount();
+                else if (s.is(block) && ItemGuard.isPlain(s)) blocks += s.getCount();
             }
             int per = perOf(base);
             int n = blocksToConvert(e.getValue(), have, blocks, per);
@@ -84,7 +84,7 @@ public final class EmeraldBlocks {
             int left = n;
             for (int i = 35; i >= 0 && left > 0; i--) { // take from the end so the hotbar keeps its blocks last
                 ItemStack s = inv.getItem(i);
-                if (!s.is(block)) continue;
+                if (!s.is(block) || !ItemGuard.isPlain(s)) continue;
                 int take = Math.min(left, s.getCount());
                 s.shrink(take);
                 left -= take;
@@ -107,7 +107,7 @@ public final class EmeraldBlocks {
     public static int compressEmeralds(ServerPlayer player) {
         Inventory inv = player.getInventory();
         int total = 0;
-        for (int i = 0; i < 36; i++) if (inv.getItem(i).is(Items.EMERALD)) total += inv.getItem(i).getCount();
+        for (int i = 0; i < 36; i++) if (inv.getItem(i).is(Items.EMERALD) && ItemGuard.isPlain(inv.getItem(i))) total += inv.getItem(i).getCount();
         int blocks = total / PER_BLOCK;
         if (blocks <= 0) return 0;
         ItemStack[] snapshot = new ItemStack[36];
@@ -115,7 +115,7 @@ public final class EmeraldBlocks {
         int left = blocks * PER_BLOCK;
         for (int i = 35; i >= 0 && left > 0; i--) {
             ItemStack s = inv.getItem(i);
-            if (!s.is(Items.EMERALD)) continue;
+            if (!s.is(Items.EMERALD) || !ItemGuard.isPlain(s)) continue;
             int take = Math.min(left, s.getCount());
             s.shrink(take);
             left -= take;

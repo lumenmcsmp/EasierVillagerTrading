@@ -2,6 +2,10 @@ package cc.cassian.trading.mixins;
 
 import cc.cassian.trading.VillagerTrading;
 import cc.cassian.trading.network.EmeraldBlocks;
+import cc.cassian.trading.network.ItemGuard;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.ItemCost;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.Merchant;
@@ -33,4 +37,13 @@ public abstract class MerchantMenuMixin {
             EmeraldBlocks.prepare(player, (MerchantMenu) (Object) this, offers.get(index));
         }
     }
+
+    //? if >=26.3 {
+    /** Selecting a trade fills the payment slots with anything of the right item type: skip other mods' items. */
+    @Redirect(method = "moveFromInventoryToPaymentSlot", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/trading/ItemCost;test(Lnet/minecraft/world/item/ItemStack;)Z"))
+    private boolean vtp$keepLumenItems(ItemCost cost, ItemStack stack) {
+        return !ItemGuard.isLumenItem(stack) && cost.test(stack);
+    }
+    //?}
 }

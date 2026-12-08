@@ -25,6 +25,10 @@
 - Fabric builds for 26.x now target Java 25.
 
 ### Fixed
+- 1.11.3: LumenBackpacks backpacks/power items and Magic Mirrors are no longer auto-filled as payment when a trade is selected (the mirror was sold as a compass).
+- 1.11.3: bulk trades stop when the whole result does not fit, instead of paying and losing the rest.
+- 1.11.3: bulk trades stop when the player dies; results already paid for are no longer lost when the server stops mid drop.
+- 1.11.3: only plain emeralds and storage blocks are crafted or un-crafted (renamed ones are left alone), and a sold out offer no longer un-crafts blocks.
 - Hard cap on click packets per tick on the client (`maxPacketsPerTick`, default 20), so trading can never flood a server. `maxTradesPerTick` still applies on top.
 - Server side bulk trades are queued and spread over ticks (`serverTradesPerTick`, default 48 trades per tick, one job per player). Closing the screen or walking away cancels the job.
 - Trades with a single cost item no longer send two pointless slot clicks each.
