@@ -11,7 +11,7 @@ final class ConfigScreens {
 
     static Screen create(Screen parent) {
         //? if >=26.3 {
-        if (FabricLoader.getInstance().isModLoaded("leivurui")) return LeivurConfigScreen.create(parent);
+        if (FabricLoader.getInstance().isModLoaded("lumenui")) return LumenConfigScreen.create(parent);
         //?} else {
         /*if (FabricLoader.getInstance().isModLoaded("cloth-config")) return ClothConfigScreen.create(parent);
         *///?}

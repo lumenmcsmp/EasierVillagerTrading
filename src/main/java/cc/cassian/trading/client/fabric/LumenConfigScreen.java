@@ -4,16 +4,16 @@ package cc.cassian.trading.client.fabric;
 
 import cc.cassian.trading.VillagerTrading;
 import cc.cassian.trading.config.ModConfig;
-import dev.leivur.ui.config.ConfigBuilder;
+import dev.lumenmc.ui.config.ConfigBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** LeivurUI screen for {@link ModConfig}. Never touch this class unless LeivurUI is loaded. */
-final class LeivurConfigScreen {
+/** LumenUI screen for {@link ModConfig}. Never touch this class unless LumenUI is loaded. */
+final class LumenConfigScreen {
 
     private static final String KEY = "villagertradingplus.config.";
 
-    private LeivurConfigScreen() {}
+    private LumenConfigScreen() {}
 
     static Screen create(Screen parent) {
         ModConfig c = VillagerTrading.CONFIG;

@@ -110,13 +110,13 @@ dependencies {
     implementation("folk.sisby:kaleido-config:${property("deps.kaleido")}")
     include("folk.sisby:kaleido-config:${property("deps.kaleido")}")
 
-    // Config screen: LeivurUI (release jar in libs/, not committed) and Mod Menu are optional at runtime, so compile-only.
+    // Config screen: LumenUI (release jar in libs/, not committed) and Mod Menu are optional at runtime, so compile-only.
     compileOnly("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
     localRuntime("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
-    if (hasProperty("deps.leivurui")) {
-        val leivurui = files(rootProject.file("libs/leivurui-${property("deps.leivurui")}+${property("deps.minecraft")}.jar"))
-        compileOnly(leivurui)
-        localRuntime(leivurui)
+    if (hasProperty("deps.lumenui")) {
+        val lumenui = files(rootProject.file("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
+        compileOnly(lumenui)
+        localRuntime(lumenui)
     }
     // Nodes before 26.3 still use Cloth Config for the screen.
     if (hasProperty("deps.cloth_version")) {

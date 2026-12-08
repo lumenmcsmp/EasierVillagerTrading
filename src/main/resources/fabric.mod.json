@@ -39,7 +39,7 @@
     "fabric-api": "*"
   },
   "recommends": {
-    "leivurui": ">=0.2.0"
+    "lumenui": ">=0.3.0"
   },
   "suggests": {
     "cloth-config": "*",

@@ -18,6 +18,7 @@
 - `maxTradesPerTick` (1-64, default 8): big batches (Shift + click, Retry) are spread over ticks instead of one burst.
 
 ### Changed
+- Switched optional dependency from LeivurUI to LumenUI (0.3.0+).
 - Retry now runs at the same speed as holding Shift on a trade (one stack per repeat, continued every tick). Its first attempt is immediate.
 - A click trades once. Retry trades whole batches per attempt. Hold-to-repeat is optional and off by default.
 - Shift + right click retry was replaced by the Retry button.
