@@ -144,7 +144,8 @@ public final class BulkTrade {
             menu.setSelectionHint(job.offerIndex);
             menu.tryMoveItems(job.offerIndex);
             ItemStack out = menu.getSlot(2).getItem();
-            if (out.isEmpty()) {
+            // Short on this offer, vanilla may show the result of another one the payment slots satisfy: never buy that.
+            if (out.isEmpty() || !paysFor(menu, offer) || !ItemStack.isSameItemSameComponents(out, offer.getResult())) {
                 return false; // not enough cost items
             }
             int count = out.getCount();
@@ -163,6 +164,12 @@ public final class BulkTrade {
             job.tradesLeft--;
         }
         return job.tradesLeft > 0 && job.boughtItems < job.targetItems;
+    }
+
+    private static boolean paysFor(MerchantMenu menu, MerchantOffer offer) {
+        ItemStack a = menu.getSlot(0).getItem();
+        ItemStack b = menu.getSlot(1).getItem();
+        return offer.satisfiedBy(a, b) || offer.satisfiedBy(b, a);
     }
 
     /**

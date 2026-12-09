@@ -129,15 +129,30 @@ public final class EmeraldBlocks {
         return blocks;
     }
 
+    /**
+     * Adds to the 36 main slots only: {@link Inventory#add} also fills the offhand, which the snapshot used to undo a
+     * failed conversion does not cover.
+     */
     private static boolean addAll(Inventory inv, Item item, int count) {
-        int toAdd = count;
-        while (toAdd > 0) {
-            ItemStack chunk = new ItemStack(item, Math.min(item.getDefaultMaxStackSize(), toAdd));
-            int size = chunk.getCount();
-            if (!inv.add(chunk) || !chunk.isEmpty()) return false;
-            toAdd -= size;
+        ItemStack plain = new ItemStack(item);
+        int max = plain.getMaxStackSize();
+        int left = count;
+        for (int i = 0; i < 36 && left > 0; i++) {
+            ItemStack s = inv.getItem(i);
+            if (ItemStack.isSameItemSameComponents(s, plain) && s.getCount() < max) {
+                int add = Math.min(left, max - s.getCount());
+                s.grow(add);
+                left -= add;
+            }
         }
-        return true;
+        for (int i = 0; i < 36 && left > 0; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                int add = Math.min(left, max);
+                inv.setItem(i, plain.copyWithCount(add));
+                left -= add;
+            }
+        }
+        return left == 0;
     }
 
     private static void restore(Inventory inv, ItemStack[] snapshot) {

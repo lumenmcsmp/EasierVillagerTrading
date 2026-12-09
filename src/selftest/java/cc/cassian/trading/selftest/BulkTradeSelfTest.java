@@ -188,6 +188,60 @@ public final class BulkTradeSelfTest implements ModInitializer {
         blocksAndDrop(server);
         materialsAndCompress(server);
         safety(server);
+        conservation(server);
+    }
+
+    /** Emeralds as value (blocks are 9) over the whole inventory, offhand included, plus the payment slots. */
+    private static int worth(ServerPlayer p) {
+        int total = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) total += worthOf(inv.getItem(i));
+        for (int i = 0; i <= 1; i++) total += worthOf(p.containerMenu.getSlot(i).getItem());
+        return total;
+    }
+
+    private static int worthOf(ItemStack s) {
+        return s.is(Items.EMERALD) ? s.getCount() : s.is(Items.EMERALD_BLOCK) ? 9 * s.getCount() : 0;
+    }
+
+    private void conservation(MinecraftServer server) {
+        System.out.println("== offhand and other offers ==");
+        // A failed un-craft must not leave emeralds behind in the offhand.
+        Setup s = open(server, 0, new ItemCost(Items.EMERALD, 64), new ItemStack(Items.WHEAT, 1), 100000);
+        var inv = s.player().getInventory();
+        for (int i = 0; i < 35; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+        inv.setItem(35, new ItemStack(Items.EMERALD_BLOCK, 20));
+        inv.setItem(40, new ItemStack(Items.EMERALD, 1));
+        int before = worth(s.player());
+        ((MerchantMenu) s.player().containerMenu).tryMoveItems(0);
+        check("failed un-craft with offhand emeralds creates nothing (" + before + " -> " + worth(s.player()) + ")",
+                worth(s.player()) == before);
+
+        // Same for the compression at the end of a sale, with blocks in the offhand.
+        s = open(server, 0, new ItemCost(Items.WHEAT, 1), new ItemStack(Items.EMERALD, 1), 100000);
+        inv = s.player().getInventory();
+        for (int i = 0; i < 36; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+        inv.setItem(0, new ItemStack(Items.EMERALD, 64));
+        inv.setItem(40, new ItemStack(Items.EMERALD_BLOCK, 63));
+        before = worth(s.player());
+        cc.cassian.trading.network.EmeraldBlocks.compressEmeralds(s.player());
+        check("failed compression with offhand blocks creates nothing (" + before + " -> " + worth(s.player()) + ")",
+                worth(s.player()) == before);
+
+        // Running short on the chosen offer must not move on to a cheaper one.
+        for (boolean drop : new boolean[]{true, false}) {
+            s = open(server, 12, new ItemCost(Items.EMERALD, 5), new ItemStack(Items.ENDER_PEARL, 1), 100000);
+            MerchantOffer bread = new MerchantOffer(new ItemCost(Items.EMERALD, 1), new ItemStack(Items.BREAD, 4), 100000, 0, 0f);
+            ((MerchantMenu) s.player().containerMenu).getOffers().add(bread);
+            SPAWNED.clear();
+            BulkTrade.request(s.player(), 0, 1, 0, drop, true);
+            drain(s.player());
+            int pearls = drop ? SPAWNED.getOrDefault(Items.ENDER_PEARL, 0) : count(s.player(), Items.ENDER_PEARL);
+            check((drop ? "drop" : "keep") + ": 2 pearls, no bread, 2 emeralds left (" + pearls + "/" + bread.getUses() + "/"
+                    + count(s.player(), Items.EMERALD) + ")",
+                    pearls == 2 && bread.getUses() == 0 && count(s.player(), Items.EMERALD) == 2);
+        }
+        BulkTrade.clearJobs();
     }
 
     private static ItemStack mirror() {

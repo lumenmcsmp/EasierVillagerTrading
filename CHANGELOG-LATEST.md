@@ -25,6 +25,7 @@
 - Fabric builds for 26.x now target Java 25.
 
 ### Fixed
+- 1.11.4: duplication fixes: a failed block un-craft or compression no longer leaves emeralds or blocks in the offhand; bulk trades never move on to another offer when short on the chosen one (with drop on, the other result was turned into the chosen item).
 - 1.11.3: LumenBackpacks backpacks/power items and Magic Mirrors are no longer auto-filled as payment when a trade is selected (the mirror was sold as a compass).
 - 1.11.3: bulk trades stop when the whole result does not fit, instead of paying and losing the rest.
 - 1.11.3: bulk trades stop when the player dies; results already paid for are no longer lost when the server stops mid drop.
