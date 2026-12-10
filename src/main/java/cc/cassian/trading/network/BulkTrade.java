@@ -67,7 +67,7 @@ public final class BulkTrade {
      * Queue a bulk trade.
      *
      * @param stacks 1, 9 or 27 stacks of the result, or 0 for exactly one trade (only when {@code allowSingle})
-     * @param drop throw the bought items on the ground instead of keeping them (ignored when the result is emeralds)
+     * @param drop throw the results on the ground instead of keeping them (emeralds earned by a sale included)
      */
     public static boolean request(ServerPlayer player, int offerIndex, int stacks, int requestedPerTick, boolean drop,
             boolean allowSingle) {
@@ -83,7 +83,7 @@ public final class BulkTrade {
             return false;
         }
         ItemStack result = offers.get(offerIndex).getResult();
-        boolean dropIt = drop && !result.is(net.minecraft.world.item.Items.EMERALD);
+        boolean dropIt = drop;
         JOBS.put(player, new Job(menu, offerIndex,
                 single ? result.getCount() : BulkTradePlan.targetItems(stacks, result.getMaxStackSize()),
                 single ? 1 : BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount()),
@@ -227,7 +227,7 @@ public final class BulkTrade {
     private static void compressPayout(ServerPlayer player, Job job) {
         // A dead or disconnected player's inventory is already dropped or saved: leave it alone.
         if (!cc.cassian.trading.VillagerTrading.CONFIG.compressEmeraldBlocks || job.compressed || job.boughtItems <= 0
-                || !player.isAlive()) {
+                || job.drop || !player.isAlive()) { // dropped emeralds are not in the inventory: leave what the player holds alone
             return;
         }
         job.compressed = true;

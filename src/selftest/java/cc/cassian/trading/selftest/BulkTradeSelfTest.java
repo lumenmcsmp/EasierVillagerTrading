@@ -477,6 +477,18 @@ public final class BulkTradeSelfTest implements ModInitializer {
         check("gold is not in the decraft file: nothing happened (" + count(s.player(), Items.GOLD_BLOCK) + ")",
                 count(s.player(), Items.GOLD_BLOCK) == 3 && count(s.player(), Items.EMERALD) == 0);
 
+        // Q held while selling: the emeralds earned are thrown on the ground, and the emeralds you hold are not crafted into blocks.
+        s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(new ItemStack(Items.IRON_BLOCK, 29));
+        s.player().getInventory().add(new ItemStack(Items.EMERALD, 9));
+        int onFloor = dropped(server, s.player(), Items.EMERALD);
+        BulkTrade.request(s.player(), 0, 1, 0, true, false);
+        drain(s.player());
+        check("sell + drop: 64 emeralds on the ground (" + (dropped(server, s.player(), Items.EMERALD) - onFloor) + ")",
+                dropped(server, s.player(), Items.EMERALD) - onFloor == 64);
+        check("sell + drop: only the 9 held emeralds in the inventory, not compressed (" + count(s.player(), Items.EMERALD) + "/" + count(s.player(), Items.EMERALD_BLOCK) + ")",
+                count(s.player(), Items.EMERALD) == 9 && count(s.player(), Items.EMERALD_BLOCK) == 0);
+
         // Compress off: emeralds stay loose.
         cfg.compressEmeraldBlocks = false;
         s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
